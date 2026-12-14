@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SABOR VITAL | Loncheras Completas y Nutritivas - Proyecto EPT</title>
+    <!-- Carga de Tailwind CSS vía CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter de Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#090e1a',
+                        },
+                        vital: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-vital-600 selection:text-white">
+
+    <!-- Notificación Flotante (Toast) -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-navy-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 max-w-sm">
+            <div id="toast-icon-bg" class="w-8 h-8 rounded-full bg-vital-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+            <div>
+                <p id="toast-title" class="text-sm font-bold">Acción completada</p>
+                <p id="toast-message" class="text-xs text-slate-300">Mensaje informativo</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE PEDIDO RÁPIDO (Accesible desde el Navbar) -->
+    <div id="order-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-navy-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative animate-fade-in">
+            <button onclick="closeOrderModal()" aria-label="Cerrar ventana" class="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+
+            <div class="flex items-center gap-2.5 mb-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-vital-100 text-vital-700 text-xs font-bold uppercase">Reserva en Stand</span>
+                <span class="text-xs text-slate-500">Comprobante digital inmediato</span>
+            </div>
+            <h3 class="text-2xl font-extrabold text-navy-900">Tu Lonchera Sabor Vital</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-5">Revisa tu selección y genera tu ticket de reserva para recoger en nuestro módulo del patio principal.</p>
+
+            <!-- Selector rápido dentro del modal -->
+            <div class="mb-4 flex gap-2">
+                <select id="modal-quick-add" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-navy-900 focus:outline-none focus:border-vital-600">
+                    <option value="">+ Agregar otro menú rápido...</option>
+                    <option value="lunes">Lunes: Pack Energía Criolla (S/. 8.50)</option>
+                    <option value="martes">Martes: Pack Fuerza Andina (S/. 9.00)</option>
+                    <option value="miercoles">Miércoles: Pack Campeón Olímpico (S/. 9.00)</option>
+                    <option value="jueves">Jueves: Pack Mente Activa (S/. 8.50)</option>
+                    <option value="viernes">Viernes: Pack Golazo Final (S/. 9.50)</option>
+                </select>
+                <button type="button" onclick="quickAddFromSelect('modal-quick-add')" class="bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-colors">
+                    Añadir
+                </button>
+            </div>
+
+            <!-- Lista de items en el modal -->
+            <div id="modal-cart-list" class="space-y-2 max-h-44 overflow-y-auto pr-1 mb-4">
+                <!-- Renderizado por JS -->
+            </div>
+
+            <div class="flex items-center justify-between bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 mb-5">
+                <span class="text-xs font-bold uppercase text-slate-500">Total a Pagar:</span>
+                <span id="modal-cart-total" class="text-xl font-extrabold text-navy-900">S/. 0.00</span>
+            </div>
+
+            <form id="modal-order-form" onsubmit="confirmReservation(event, 'modal')" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nombre completo del estudiante *</label>
+                    <input type="text" id="modal-name" required placeholder="Ej. Sebastián Paredes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-vital-600">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Grado y Sección *</label>
+                        <input type="text" id="modal-grade" required placeholder="Ej. 4to B" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-vital-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Día de entrega *</label>
+                        <select id="modal-day" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-vital-600">
+                            <option value="Lunes">Lunes</option>
+                            <option value="Martes">Martes</option>
+                            <option value="Miércoles">Miércoles</option>
+                            <option value="Jueves">Jueves</option>
+                            <option value="Viernes">Viernes</option>
+                            <option value="Toda la semana (Lun-Vie)">Toda la semana</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Horario de entrega *</label>
+                        <select id="modal-time" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-vital-600">
+                            <option value="Entrada (7:45 a.m.)">Entrada (7:45 a.m.)</option>
+                            <option value="Primer Recreo (9:30 a.m.)" selected>Primer Recreo (9:30 a.m.)</option>
+                            <option value="Segundo Recreo (12:45 p.m.)">Segundo Recreo (12:45 p.m.)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Notas adicionales (opcional)</label>
+                    <input type="text" id="modal-notes" placeholder="Ej. Sin picante, entregar en el pabellón B..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-vital-600">
+                </div>
+                <button type="submit" id="modal-submit-btn" class="w-full bg-vital-600 hover:bg-vital-700 text-white font-bold py-3.5 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                    <span>Confirmar Reserva de Lonchera</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE COMPROBANTE DIGITAL DE RESERVA -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-navy-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-2 border-vital-500 relative">
+            <button onclick="closeReceiptModal()" aria-label="Cerrar comprobante" class="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-navy-900 hover:bg-slate-100 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+
+            <div class="text-center mb-5">
+                <div class="w-14 h-14 rounded-2xl bg-vital-100 text-vital-700 flex items-center justify-center mx-auto mb-3 shadow-sm">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-vital-50 text-vital-700 text-[11px] font-extrabold uppercase tracking-wider">Reserva Registrada</span>
+                <h3 class="text-2xl font-extrabold text-navy-900 mt-2">Ticket Digital Sabor Vital</h3>
+                <p class="text-xs text-slate-500 mt-1">Presenta este código en nuestro stand del patio principal.</p>
+            </div>
+
+            <div class="bg-navy-900 text-white rounded-2xl p-4 text-center mb-4">
+                <span class="text-[10px] uppercase tracking-widest text-vital-400 font-bold block">Código de Reserva</span>
+                <span id="receipt-code" class="text-2xl font-extrabold tracking-widest mt-0.5 block">SV-0000</span>
+            </div>
+
+            <div id="receipt-details" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5 text-xs text-slate-700 mb-5">
+                <!-- Detalles generados por JS -->
+            </div>
+
+            <button type="button" onclick="closeReceiptModal()" class="w-full bg-navy-900 hover:bg-navy-800 text-white font-bold py-3.5 px-5 rounded-xl transition-colors">
+                Listo, volver a la carta
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. NAVBAR SUPERIOR -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo y Lema -->
+                <a href="#inicio" class="flex items-center gap-3 group">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-navy-900 to-vital-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-xl tracking-tight text-navy-900">SABOR VITAL</span>
+                            <span class="text-[11px] font-bold uppercase tracking-wider bg-vital-100 text-vital-700 px-2 py-0.5 rounded-full">• EPT</span>
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium hidden sm:block">Loncheras Completas y Nutritivas</p>
+                    </div>
+                </a>
+
+                <!-- Enlaces de Navegación -->
+                <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
+                    <a href="#inicio" class="hover:text-navy-900 transition-colors">Inicio</a>
+                    <a href="#menu" class="hover:text-navy-900 transition-colors">Menú Semanal</a>
+                    <a href="#historia" class="hover:text-navy-900 transition-colors">Nuestra Historia</a>
+                    <a href="#design-thinking" class="hover:text-navy-900 transition-colors">Design Thinking</a>
+                    <a href="#codigo-qr-final" class="hover:text-navy-900 transition-colors">Código QR</a>
+                </nav>
+
+                <!-- Botón Reservar Lonchera con contador -->
+                <div class="flex items-center gap-2">
+                    <button onclick="openOrderModal()" class="inline-flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-all shadow-md">
+                        <svg class="w-4 h-4 text-vital-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                        </svg>
+                        <span>Reservar Lonchera</span>
+                        <span id="header-cart-count" class="bg-vital-500 text-navy-950 text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button id="mobile-menu-btn" aria-label="Abrir menú" class="md:hidden p-2.5 rounded-xl text-slate-600 hover:bg-slate-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú Móvil -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-100 px-4 pt-2 pb-4 space-y-1 shadow-lg">
+            <a href="#inicio" class="block px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Inicio</a>
+            <a href="#menu" class="block px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Menú Semanal</a>
+            <a href="#historia" class="block px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Nuestra Historia</a>
+            <a href="#design-thinking" class="block px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Design Thinking</a>
+            <a href="#codigo-qr-final" class="block px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Código QR</a>
+            <a href="#seccion-pedido" class="block px-3 py-2.5 rounded-lg text-sm font-bold text-vital-700 bg-vital-50">Ir a Reservar Lonchera</a>
+        </div>
+    </header>
+
+    <!-- 2. HERO SECTION -->
+    <section id="inicio" class="relative overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white py-16 sm:py-24">
+        <div class="absolute inset-0 opacity-10 pointer-events-none">
+            <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <pattern id="hero-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" stroke-width="1"/>
+                    </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#hero-grid)" />
+            </svg>
+        </div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                <!-- Columna Izquierda -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-vital-100 text-xs font-bold tracking-wide">
+                        <span class="w-2 h-2 rounded-full bg-vital-500 animate-pulse"></span>
+                        EMPRENDIMIENTO ESCOLAR EPT • STAND PATIO PRINCIPAL
+                    </div>
+                    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+                        Loncheras abundantes, con <span class="text-vital-500">sazón casera</span> y 100% saludables.
+                    </h1>
+                    <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+                        Un proyecto creado por y para estudiantes varones de secundaria que buscan energía real para estudiar y hacer deporte. Porciones contundentes de <strong class="text-white">3 componentes completos</strong>, cocción al horno y cero comida chatarra.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row gap-4 pt-2">
+                        <a href="#menu" class="inline-flex justify-center items-center gap-2 bg-vital-600 hover:bg-vital-500 text-white font-bold px-7 py-3.5 rounded-xl shadow-lg shadow-vital-600/25 transition-all">
+                            <span>Ver Menú de la Semana</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </a>
+                        <a href="#seccion-pedido" class="inline-flex justify-center items-center gap-2 bg-white text-navy-900 hover:bg-slate-100 font-bold px-7 py-3.5 rounded-xl shadow-lg transition-all">
+                            <span>Reservar Lonchera</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Tarjeta Estructura Nutricional -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-6 sm:p-8 shadow-2xl">
+                        <div class="flex items-center justify-between border-b border-white/15 pb-4 mb-5">
+                            <div>
+                                <span class="text-xs uppercase tracking-wider text-vital-400 font-bold">Balance Energético</span>
+                                <h2 class="text-lg font-extrabold text-white">Estructura Nutricional del Pack Completo Sabor Vital</h2>
+                            </div>
+                            <span class="bg-vital-500 text-navy-950 text-xs font-extrabold px-3 py-1 rounded-full flex-shrink-0">~580 kcal</span>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="bg-navy-950/75 border border-white/10 rounded-2xl p-4 flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-vital-500/20 text-vital-400 flex items-center justify-center font-extrabold flex-shrink-0">1</div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white">Plato Fuerte Contundente</h3>
+                                    <p class="text-xs text-slate-300 mt-0.5">Proteína magra (pollo, carne, pavita o atún) con panes o wraps integrales y aderezos caseros llenos de sabor.</p>
+                                </div>
+                            </div>
+                            <div class="bg-navy-950/75 border border-white/10 rounded-2xl p-4 flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center font-extrabold flex-shrink-0">2</div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white">Complemento Energético</h3>
+                                    <p class="text-xs text-slate-300 mt-0.5">Camotes, papas nativas, yucas horneadas crujientes o mix de frutos secos andinos para rendir hasta la última hora.</p>
+                                </div>
+                            </div>
+                            <div class="bg-navy-950/75 border border-white/10 rounded-2xl p-4 flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center font-extrabold flex-shrink-0">3</div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white">Bebida Natural</h3>
+                                    <p class="text-xs text-slate-300 mt-0.5">Refrescos e infusiones naturales de hierba luisa, maíz morado, maracuyá o cebada endulzados con panela.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. MENÚ SEMANAL (LUNES A VIERNES) -->
+    <section id="menu" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
+            <div>
+                <span class="text-vital-700 font-bold text-xs uppercase tracking-wider">Carta Escolar • Lunes a Viernes</span>
+                <h2 class="text-3xl font-extrabold text-navy-900 mt-1">Menú Semanal Completo</h2>
+                <p class="text-slate-600 mt-2 max-w-2xl">
+                    Elige tus packs favoritos y agrégalos a tu pedido. Cada lonchera incluye los 3 componentes listos para disfrutar en el recreo.
+                </p>
+            </div>
+            <button onclick="openOrderModal()" class="inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-bold px-5 py-3.5 rounded-xl shadow-md transition-all flex-shrink-0">
+                <span>Ver Carrito y Reservar</span>
+                <span id="menu-section-badge" class="bg-vital-500 text-navy-950 text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+            </button>
+        </div>
+
+        <!-- Cuadrícula de 5 Tarjetas -->
+        <div id="menu-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Generado dinámicamente por JS -->
+        </div>
+    </section>
+
+    <!-- 4. STORYTELLING ("EL CAMBIO DE SEBASTIÁN") -->
+    <section id="historia" class="py-16 bg-white border-y border-slate-200">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-gradient-to-br from-slate-50 to-vital-50/50 border border-slate-200 rounded-3xl p-8 sm:p-12 shadow-sm">
+                <div class="flex flex-col md:flex-row gap-8 items-start">
+                    <div class="flex-shrink-0">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-navy-900 text-white flex items-center justify-center shadow-lg">
+                            <svg class="w-10 h-10 text-vital-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                            </svg>
+                        </div>
+                        <div class="mt-3">
+                            <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-vital-700 bg-vital-100 px-2.5 py-1 rounded-full">Storytelling</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-navy-900">
+                            "El cambio de Sebastián"
+                        </h2>
+                        <div class="space-y-4 text-slate-700 leading-relaxed text-base">
+                            <p>
+                                <strong>Sebastián</strong> es un estudiante de secundaria con un gran apetito, especialmente después de las clases de laboratorio y Educación Física. Cuando intentaba traer comida saludable de casa, sentía que una simple fruta o un pan ligero no le alcanzaban y carecían de sabor, por lo que terminaba comprando hamburguesas o frituras fuera del colegio. Aunque calmaba su hambre un rato, luego sentía pesadez y sueño en las últimas horas.
+                            </p>
+                            <p>
+                                Pensando en compañeros como Sebastián, nació <strong class="text-navy-900">SABOR VITAL</strong>. Creamos loncheras abundantes con auténtica sazón casera, usando técnicas saludables como el horneado y aderezos naturales. Al probar nuestro menú completo —con un triple bien servido, camotes crocantes al horno y limonada de hierba luisa—, Sebastián comprobó que comer sano también puede ser delicioso y contundente.
+                            </p>
+                        </div>
+                        <blockquote class="border-l-4 border-vital-600 pl-4 py-1 italic text-navy-900 font-semibold text-sm sm:text-base">
+                            "Porque para rendir en el aula y en la cancha, necesitas comida de verdad: sabrosa, abundante y nutritiva."
+                        </blockquote>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. METODOLOGÍA DESIGN THINKING -->
+    <section id="design-thinking" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-3xl mx-auto mb-12">
+            <span class="text-vital-700 font-bold text-xs uppercase tracking-wider">Metodología del Proyecto EPT</span>
+            <h2 class="text-3xl font-extrabold text-navy-900 mt-1">Las 5 Fases del Design Thinking</h2>
+            <p class="text-slate-600 mt-2">
+                Así diseñamos y validamos nuestra propuesta de loncheras nutritivas junto a los estudiantes del colegio.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="w-10 h-10 rounded-xl bg-navy-900 text-white font-extrabold flex items-center justify-center mb-4">1</div>
+                    <h3 class="font-bold text-lg text-navy-900 mb-2">Empatizar</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Entrevistamos a estudiantes varones: sienten que las loncheras sanas son muy pequeñas y "sin sabor", por eso prefieren comida rápida.
+                    </p>
+                </div>
+                <span class="mt-4 pt-3 border-t border-slate-100 text-xs font-bold text-vital-700">Encuestas en aula</span>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="w-10 h-10 rounded-xl bg-navy-900 text-white font-extrabold flex items-center justify-center mb-4">2</div>
+                    <h3 class="font-bold text-lg text-navy-900 mb-2">Definir</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Los alumnos necesitan loncheras contundentes, sabrosas y 100% nutritivas que sacien su apetito sin frituras ni octógonos.
+                    </p>
+                </div>
+                <span class="mt-4 pt-3 border-t border-slate-100 text-xs font-bold text-vital-700">Problema definido</span>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="w-10 h-10 rounded-xl bg-navy-900 text-white font-extrabold flex items-center justify-center mb-4">3</div>
+                    <h3 class="font-bold text-lg text-navy-900 mb-2">Idear</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Menús de 3 componentes (plato fuerte, complemento al horno y bebida natural) con aderezos de hierbas aromáticas.
+                    </p>
+                </div>
+                <span class="mt-4 pt-3 border-t border-slate-100 text-xs font-bold text-vital-700">Lluvia de ideas</span>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="w-10 h-10 rounded-xl bg-navy-900 text-white font-extrabold flex items-center justify-center mb-4">4</div>
+                    <h3 class="font-bold text-lg text-navy-900 mb-2">Prototipar</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Preparamos el Pack Energía Criolla: triple de pollo con palta, camotes crocantes al horno y limonada con panela.
+                    </p>
+                </div>
+                <span class="mt-4 pt-3 border-t border-slate-100 text-xs font-bold text-vital-700">Prototipo físico</span>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="w-10 h-10 rounded-xl bg-vital-600 text-white font-extrabold flex items-center justify-center mb-4">5</div>
+                    <h3 class="font-bold text-lg text-navy-900 mb-2">Evaluar</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Probado por 12 compañeros: aprobaron el sabor y la llenura. Sugirieron variar opciones saladas de lunes a viernes.
+                    </p>
+                </div>
+                <span class="mt-4 pt-3 border-t border-slate-100 text-xs font-bold text-vital-700">Validación real</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. SECCIÓN DE RESERVA INTERACTIVA CON COMPROBANTE DIGITAL -->
+    <section id="seccion-pedido" class="py-16 sm:py-24 bg-slate-100 border-t border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="text-vital-700 font-bold text-xs uppercase tracking-wider">Reserva en Línea para el Recreo</span>
+                <h2 class="text-3xl font-extrabold text-navy-900 mt-1">Reserva tu Lonchera Ahora</h2>
+                <p class="text-slate-600 mt-2 text-sm sm:text-base">
+                    Arma tu pedido y obtén al instante tu ticket digital con código de entrega para recoger en nuestro stand del patio principal.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <!-- Columna Izquierda: Carrito de Loncheras -->
+                <div class="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                        <div>
+                            <h3 class="text-xl font-extrabold text-navy-900">1. Menús Seleccionados</h3>
+                            <p class="text-xs text-slate-500">Ajusta cantidades o añade packs rápidamente.</p>
+                        </div>
+                        <button type="button" onclick="clearCart()" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition-colors">
+                            Vaciar
+                        </button>
+                    </div>
+
+                    <!-- Selector rápido si el carrito está vacío o quiere sumar otro -->
+                    <div class="flex gap-2 mb-5">
+                        <select id="section-quick-add" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium text-navy-900 focus:outline-none focus:border-vital-600">
+                            <option value="">Selecciona un pack para agregar...</option>
+                            <option value="lunes">Lunes: Pack Energía Criolla (S/. 8.50)</option>
+                            <option value="martes">Martes: Pack Fuerza Andina (S/. 9.00)</option>
+                            <option value="miercoles">Miércoles: Pack Campeón Olímpico (S/. 9.00)</option>
+                            <option value="jueves">Jueves: Pack Mente Activa (S/. 8.50)</option>
+                            <option value="viernes">Viernes: Pack Golazo Final (S/. 9.50)</option>
+                        </select>
+                        <button type="button" onclick="quickAddFromSelect('section-quick-add')" class="bg-vital-600 hover:bg-vital-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-colors flex-shrink-0">
+                            + Agregar
+                        </button>
+                    </div>
+
+                    <div id="section-cart-list" class="space-y-3 min-h-[150px]">
+                        <!-- Items renderizados por JS -->
+                    </div>
+
+                    <div class="mt-6 pt-5 border-t border-slate-200 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-bold uppercase text-slate-400 block">Total a Pagar</span>
+                            <span id="section-cart-total" class="text-3xl font-extrabold text-navy-900">S/. 0.00</span>
+                        </div>
+                        <div class="text-right text-xs text-slate-500">
+                            <p class="font-semibold text-vital-700">Pago contra entrega en el stand</p>
+                            <p>Incluye envase ecológico</p>
+                        </div>
+                    </div>
+
+                    <!-- Bloque Informativo de Horarios de Entrega -->
+                    <div class="mt-6 pt-5 border-t border-slate-100">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-navy-900 block mb-3">Horarios Oficiales de Entrega en el Colegio:</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                                <span class="block text-[11px] font-bold uppercase text-slate-500">Entrada</span>
+                                <span class="block text-sm font-extrabold text-navy-900 mt-0.5">7:45 a.m.</span>
+                            </div>
+                            <div class="bg-vital-50 border border-vital-200 rounded-xl p-3 text-center">
+                                <span class="block text-[11px] font-bold uppercase text-vital-700">Primer Recreo</span>
+                                <span class="block text-sm font-extrabold text-navy-900 mt-0.5">9:30 a.m.</span>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                                <span class="block text-[11px] font-bold uppercase text-slate-500">Segundo Recreo</span>
+                                <span class="block text-sm font-extrabold text-navy-900 mt-0.5">12:45 p.m.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Formulario de Reserva Instantánea -->
+                <div class="lg:col-span-6 bg-navy-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl">
+                    <h3 class="text-xl font-extrabold mb-1">2. Datos del Estudiante</h3>
+                    <p class="text-xs text-slate-300 mb-6">Completa tus datos para generar tu comprobante digital de entrega.</p>
+
+                    <form id="section-order-form" onsubmit="confirmReservation(event, 'section')" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1.5">Nombre completo del estudiante *</label>
+                            <input type="text" id="section-name" required placeholder="Ej. Sebastián Paredes" class="w-full px-4 py-3 rounded-xl bg-navy-800 border border-slate-700 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-vital-500">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1.5">Grado y Sección *</label>
+                                <input type="text" id="section-grade" required placeholder="Ej. 4to B" class="w-full px-3.5 py-3 rounded-xl bg-navy-800 border border-slate-700 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-vital-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1.5">Día de entrega *</label>
+                                <select id="section-day" required class="w-full px-3.5 py-3 rounded-xl bg-navy-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-vital-500">
+                                    <option value="Lunes">Lunes</option>
+                                    <option value="Martes">Martes</option>
+                                    <option value="Miércoles">Miércoles</option>
+                                    <option value="Jueves">Jueves</option>
+                                    <option value="Viernes">Viernes</option>
+                                    <option value="Toda la semana (Lun-Vie)">Toda la semana</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1.5">Horario de entrega *</label>
+                                <select id="section-time" required class="w-full px-3.5 py-3 rounded-xl bg-navy-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-vital-500">
+                                    <option value="Entrada (7:45 a.m.)">Entrada (7:45 a.m.)</option>
+                                    <option value="Primer Recreo (9:30 a.m.)" selected>Primer Recreo (9:30 a.m.)</option>
+                                    <option value="Segundo Recreo (12:45 p.m.)">Segundo Recreo (12:45 p.m.)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1.5">Notas adicionales (opcional)</label>
+                            <textarea id="section-notes" rows="2" placeholder="Ej. Sin cebolla, recoger en el stand del patio..." class="w-full px-4 py-2.5 rounded-xl bg-navy-800 border border-slate-700 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-vital-500"></textarea>
+                        </div>
+
+                        <button type="submit" id="section-submit-btn" class="w-full bg-vital-600 hover:bg-vital-500 text-white font-extrabold py-4 px-6 rounded-xl shadow-lg shadow-vital-600/25 transition-all flex items-center justify-center gap-2">
+                            <span>Generar Comprobante de Reserva</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </button>
+                    </form>
+
+                    <!-- Último comprobante generado en pantalla -->
+                    <div id="order-feedback-box" class="hidden mt-5 p-4 rounded-2xl text-xs leading-relaxed"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. SECCIÓN CÓDIGO QR FINAL PARA EL STAND DEL PATIO PRINCIPAL -->
+    <section id="codigo-qr-final" class="py-16 bg-navy-900 text-white border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-navy-950/80 border border-slate-800 rounded-3xl p-6 sm:p-10 shadow-2xl">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <!-- Columna Explicación y Control URL -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <span class="inline-block text-xs font-bold uppercase tracking-wider bg-vital-500/20 text-vital-400 px-3 py-1 rounded-full">
+                            Código QR Oficial para el Stand EPT
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Escanea el menú desde tu celular</h2>
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            Comparte este código QR en el banner o papelógrafo de nuestro stand en el patio principal para que todos los estudiantes exploren la carta semanal y reserven su lonchera al instante.
+                        </p>
+
+                        <div class="pt-2 space-y-3 max-w-xl">
+                            <label for="qr-url-input" class="block text-xs font-bold text-slate-300 uppercase tracking-wide">Enlace de la página web (URL):</label>
+                            <div class="flex flex-col sm:flex-row gap-2.5">
+                                <input type="text" id="qr-url-input" value="https://saborvitalept.tiiny.site" class="flex-1 px-4 py-3 rounded-xl bg-navy-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-vital-500">
+                                <button type="button" onclick="updateQRImage()" class="bg-vital-600 hover:bg-vital-500 text-white font-bold px-5 py-3 rounded-xl text-sm transition-colors flex-shrink-0">
+                                    Actualizar QR
+                                </button>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-3 pt-1">
+                                <button type="button" onclick="downloadQRPng()" class="inline-flex items-center gap-2 bg-white text-navy-900 hover:bg-slate-100 font-bold px-5 py-3 rounded-xl text-sm shadow-md transition-all">
+                                    <svg class="w-4 h-4 text-vital-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                    </svg>
+                                    <span>Descargar QR en PNG para el stand</span>
+                                </button>
+                                <button type="button" onclick="copyCurrentQRUrl()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-4 py-3 rounded-xl text-sm transition-colors">
+                                    <span>Copiar enlace</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Columna Tarjeta Visual del QR -->
+                    <div class="lg:col-span-5 flex justify-center">
+                        <div class="bg-white text-navy-900 p-6 rounded-3xl shadow-2xl border-4 border-vital-500/30 max-w-xs w-full flex flex-col items-center text-center">
+                            <span class="text-[11px] font-extrabold uppercase tracking-widest text-vital-700 mb-2">SABOR VITAL • EPT</span>
+                            <div class="bg-white p-2 rounded-2xl border border-slate-200 shadow-inner">
+                                <img id="qr-code-img"
+                                     src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https%3A%2F%2Fsaborvitalept.tiiny.site"
+                                     alt="Código QR Sabor Vital"
+                                     crossorigin="anonymous"
+                                     class="w-52 h-52 object-contain block rounded-lg">
+                            </div>
+                            <p class="text-xs font-extrabold text-navy-900 mt-3 uppercase">Escanea el menú semanal</p>
+                            <p id="qr-display-url" class="text-[11px] font-medium text-slate-500 mt-1 break-all">
+                                https://saborvitalept.tiiny.site
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FORMULARIO OCULTO E IFRAME INVISIBLE PARA ENVÍO REAL SIN BLOQUEOS CORS -->
+    <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
+    <form id="hidden-email-form" action="https://formsubmit.co/urbina.adrian@bartolomeherrera.edu.pe" method="POST" target="hidden_iframe" style="display:none;">
+        <input type="hidden" name="_subject" id="hidden-subject" value="Nuevo Pedido Sabor Vital">
+        <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="Ticket" id="hidden-ticket">
+        <input type="hidden" name="Estudiante" id="hidden-estudiante">
+        <input type="hidden" name="Grado_Seccion" id="hidden-grado">
+        <input type="hidden" name="Dia" id="hidden-dia">
+        <input type="hidden" name="Horario_Entrega" id="hidden-horario">
+        <input type="hidden" name="Pedido_Detalle" id="hidden-detalle">
+        <input type="hidden" name="Total_Soles" id="hidden-total">
+        <input type="hidden" name="Notas" id="hidden-notas">
+    </form>
+
+    <!-- FOOTER -->
+    <footer class="bg-navy-950 text-slate-400 py-8 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="font-extrabold text-white text-sm">SABOR VITAL</span>
+                <span>•</span>
+                <span>Proyecto de Educación para el Trabajo (EPT)</span>
+            </div>
+            <p class="text-slate-300 font-medium">Entrega en Patio Principal • 7:45 a.m. | 9:30 a.m. | 12:45 p.m.</p>
+        </div>
+    </footer>
+
+    <!-- LÓGICA JAVASCRIPT -->
+    <script>
+        // Datos exactos del Menú Semanal (Lunes a Viernes)
+        const weeklyMenu = [
+            {
+                id: 'lunes',
+                day: 'Lunes',
+                name: 'Pack Energía Criolla',
+                calories: '585 kcal',
+                fondo: 'Triple integral de pollo deshilachado con salsa de palta y hierbas.',
+                complemento: 'Camotes horneados crujientes.',
+                bebida: 'Limonada de hierba luisa con panela.',
+                price: 8.50
+            },
+            {
+                id: 'martes',
+                day: 'Martes',
+                name: 'Pack Fuerza Andina',
+                calories: '610 kcal',
+                fondo: 'Wrap integral de carne magra saltada con verduras.',
+                complemento: 'Choclo desgranado con queso fresco y habas.',
+                bebida: 'Chicha morada natural baja en azúcar.',
+                price: 9.00
+            },
+            {
+                id: 'miercoles',
+                day: 'Miércoles',
+                name: 'Pack Campeón Olímpico',
+                calories: '600 kcal',
+                fondo: 'Hamburguesa casera de lentejas y pavita al horno en pan integral.',
+                complemento: 'Papas nativas doradas al horno.',
+                bebida: 'Refresco de maracuyá natural.',
+                price: 9.00
+            },
+            {
+                id: 'jueves',
+                day: 'Jueves',
+                name: 'Pack Mente Activa',
+                calories: '565 kcal',
+                fondo: 'Ensalada fría de pasta integral con atún, palta y maíz.',
+                complemento: 'Mix de frutos secos y plátano isla.',
+                bebida: 'Agua de cebada tostada con limón.',
+                price: 8.50
+            },
+            {
+                id: 'viernes',
+                day: 'Viernes',
+                name: 'Pack Golazo Final',
+                calories: '620 kcal',
+                fondo: 'Enrollado integral de pollo a la plancha con aderezo de yogur y hierbas.',
+                complemento: 'Yucas horneadas crocantes.',
+                bebida: 'Emoliente tibio o frío de linaza y piña.',
+                price: 9.50
+            }
+        ];
+
+        // Estado del carrito
+        let cart = [];
+
+        // Mostrar notificación Toast
+        function showToast(title, message, isError = false) {
+            const toast = document.getElementById('toast-notification');
+            const iconBg = document.getElementById('toast-icon-bg');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-message').textContent = message;
+
+            if (isError) {
+                iconBg.className = 'w-8 h-8 rounded-full bg-rose-600 flex items-center justify-center flex-shrink-0';
+            } else {
+                iconBg.className = 'w-8 h-8 rounded-full bg-vital-600 flex items-center justify-center flex-shrink-0';
+            }
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3500);
+        }
+
+        // Renderizar tarjetas del menú semanal
+        function renderMenuCards() {
+            const grid = document.getElementById('menu-grid');
+            grid.innerHTML = '';
+
+            weeklyMenu.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-3xl border border-slate-200 p-6 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3.5 py-1 rounded-xl bg-navy-900 text-white text-xs font-extrabold uppercase tracking-wider">${item.day}</span>
+                            <span class="px-3 py-1 rounded-full bg-vital-50 text-vital-700 text-xs font-bold border border-vital-100">⚡ ${item.calories}</span>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-navy-900 mb-4">${item.name}</h3>
+
+                        <div class="space-y-2.5 text-sm">
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <span class="text-[11px] font-extrabold uppercase text-navy-900 block">Fondo</span>
+                                <p class="text-slate-600 text-xs sm:text-sm mt-0.5">${item.fondo}</p>
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <span class="text-[11px] font-extrabold uppercase text-amber-700 block">Complemento</span>
+                                <p class="text-slate-600 text-xs sm:text-sm mt-0.5">${item.complemento}</p>
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <span class="text-[11px] font-extrabold uppercase text-vital-700 block">Bebida</span>
+                                <p class="text-slate-600 text-xs sm:text-sm mt-0.5">${item.bebida}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold text-slate-500">Precio por pack:</span>
+                            <span class="text-2xl font-extrabold text-navy-900">S/. ${item.price.toFixed(2)}</span>
+                        </div>
+                        <button type="button" onclick="addToCart('${item.id}')" class="w-full bg-vital-600 hover:bg-vital-700 text-white font-bold py-3 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm">
+                            <span>+ Agregar al Pedido</span>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Funciones del Carrito
+        function addToCart(id) {
+            const menu = weeklyMenu.find(m => m.id === id);
+            if (!menu) return;
+
+            const existing = cart.find(c => c.id === id);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({
+                    id: menu.id,
+                    day: menu.day,
+                    name: menu.name,
+                    price: menu.price,
+                    qty: 1
+                });
+            }
+            updateCartDisplays();
+            showToast('¡Agregado al pedido!', `${menu.day}: ${menu.name}`);
+        }
+
+        function quickAddFromSelect(selectId) {
+            const select = document.getElementById(selectId);
+            if (!select || !select.value) return;
+            addToCart(select.value);
+            select.value = '';
+        }
+
+        function changeQty(id, delta) {
+            const item = cart.find(c => c.id === id);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) {
+                cart = cart.filter(c => c.id !== id);
+            }
+            updateCartDisplays();
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(c => c.id !== id);
+            updateCartDisplays();
+        }
+
+        function clearCart() {
+            cart = [];
+            updateCartDisplays();
+            showToast('Carrito vacío', 'Se quitaron todos los packs.');
+        }
+
+        function updateCartDisplays() {
+            const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+            const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+            document.getElementById('header-cart-count').textContent = totalQty;
+            document.getElementById('menu-section-badge').textContent = totalQty;
+            document.getElementById('section-cart-total').textContent = `S/. ${totalAmount.toFixed(2)}`;
+            document.getElementById('modal-cart-total').textContent = `S/. ${totalAmount.toFixed(2)}`;
+
+            renderCartContainer('section-cart-list');
+            renderCartContainer('modal-cart-list');
+        }
+
+        function renderCartContainer(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 px-4 border-2 border-dashed border-slate-200 rounded-2xl">
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">Tu lista está vacía. Selecciona un pack arriba o en el menú semanal.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            cart.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200 gap-2';
+                row.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs sm:text-sm font-bold text-navy-900 truncate">${item.day}: ${item.name}</p>
+                        <p class="text-[11px] text-slate-500">S/. ${item.price.toFixed(2)} c/u</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button type="button" onclick="changeQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 text-navy-900 font-bold text-sm hover:bg-slate-100">-</button>
+                        <span class="w-6 text-center text-xs font-extrabold text-navy-900">${item.qty}</span>
+                        <button type="button" onclick="changeQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 text-navy-900 font-bold text-sm hover:bg-slate-100">+</button>
+                        <button type="button" onclick="removeFromCart('${item.id}')" aria-label="Eliminar" class="ml-1 text-slate-400 hover:text-rose-600 p-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Control Modal
+        function openOrderModal() {
+            document.getElementById('order-modal').classList.remove('hidden');
+        }
+
+        function closeOrderModal() {
+            document.getElementById('order-modal').classList.add('hidden');
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        // COMPROBANTE DIGITAL INSTANTÁNEO DE RESERVA EN PANTALLA
+        function confirmReservation(event, source) {
+            event.preventDefault();
+
+            if (cart.length === 0) {
+                showToast('Agrega un menú', 'Selecciona al menos una lonchera antes de reservar.', true);
+                return;
+            }
+
+            const clientName = document.getElementById(`${source}-name`).value.trim();
+            const gradeSection = document.getElementById(`${source}-grade`).value.trim();
+            const deliveryDay = document.getElementById(`${source}-day`).value;
+            const deliveryTime = document.getElementById(`${source}-time`).value;
+            const notes = document.getElementById(`${source}-notes`).value.trim() || 'Ninguna';
+
+            const randomCode = 'SV-' + Math.floor(1000 + Math.random() * 9000);
+            const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.qty), 0).toFixed(2);
+
+            const itemsTextSummary = cart.map(item =>
+                `${item.qty}x ${item.day} (${item.name}) - S/. ${(item.price * item.qty).toFixed(2)}`
+            ).join(' | ');
+
+            const itemsListHTML = cart.map(item =>
+                `<li class="flex justify-between items-center py-1 border-b border-slate-200/70 last:border-b-0">
+                    <span><strong>${item.qty}x</strong> ${item.day}: ${item.name}</span>
+                    <span class="font-bold text-navy-900">S/. ${(item.price * item.qty).toFixed(2)}</span>
+                </li>`
+            ).join('');
+
+            // Envío real silencioso mediante formulario HTML estándar hacia el iframe invisible
+            try {
+                document.getElementById('hidden-subject').value = `Nuevo Pedido Sabor Vital - Ticket ${randomCode}`;
+                document.getElementById('hidden-ticket').value = randomCode;
+                document.getElementById('hidden-estudiante').value = clientName;
+                document.getElementById('hidden-grado').value = gradeSection;
+                document.getElementById('hidden-dia').value = deliveryDay;
+                document.getElementById('hidden-horario').value = deliveryTime;
+                document.getElementById('hidden-detalle').value = itemsTextSummary;
+                document.getElementById('hidden-total').value = `S/. ${totalAmount}`;
+                document.getElementById('hidden-notas').value = notes;
+                document.getElementById('hidden-email-form').submit();
+            } catch (err) {
+                // Continuar mostrando el comprobante digital al usuario sin interrupciones
+            }
+
+            if (source === 'modal') {
+                closeOrderModal();
+            }
+
+            // Rellenar modal de comprobante digital
+            document.getElementById('receipt-code').textContent = randomCode;
+            document.getElementById('receipt-details').innerHTML = `
+                <div class="flex justify-between"><span class="text-slate-500">Estudiante:</span><strong class="text-navy-900">${clientName}</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Grado y Sección:</span><strong class="text-navy-900">${gradeSection}</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Día de entrega:</span><strong class="text-navy-900">${deliveryDay}</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Horario:</span><strong class="text-vital-700">${deliveryTime}</strong></div>
+                <div class="pt-2 border-t border-slate-200">
+                    <span class="text-slate-500 block mb-1 font-semibold">Detalle del pedido:</span>
+                    <ul class="space-y-0.5">${itemsListHTML}</ul>
+                </div>
+                <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-sm">
+                    <span class="font-bold text-navy-900">Total a pagar en stand:</span>
+                    <span class="font-extrabold text-vital-700 text-base">S/. ${totalAmount}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 pt-1"><strong>Notas:</strong> ${notes}</div>
+            `;
+            document.getElementById('receipt-modal').classList.remove('hidden');
+
+            // Mostrar también resumen en la tarjeta de la sección de pedidos
+            const feedbackBox = document.getElementById('order-feedback-box');
+            feedbackBox.className = 'mt-5 p-4 rounded-2xl bg-vital-500/20 border border-vital-500/40 text-vital-100 text-xs leading-relaxed';
+            feedbackBox.innerHTML = `
+                <p class="font-bold text-sm text-white mb-1">✅ Reserva confirmada • Código: <span class="text-vital-400">${randomCode}</span></p>
+                <p><strong>Estudiante:</strong> ${clientName} (${gradeSection}) • <strong>Entrega:</strong> ${deliveryDay} - ${deliveryTime} • <strong>Total:</strong> S/. ${totalAmount}</p>
+            `;
+            feedbackBox.classList.remove('hidden');
+
+            showToast('¡Reserva Confirmada!', `Tu código de ticket es ${randomCode}`);
+
+            document.getElementById(`${source}-order-form`).reset();
+            cart = [];
+            updateCartDisplays();
+        }
+
+        // LÓGICA DEL CÓDIGO QR (API Pública Siempre Visible + Descarga PNG en Canvas)
+        function detectDefaultQRUrl() {
+            const href = window.location.href;
+            if (
+                (href.startsWith('http://') || href.startsWith('https://')) &&
+                !href.includes('localhost') &&
+                !href.includes('127.0.0.1') &&
+                !href.includes('srcdoc') &&
+                !href.includes('googleusercontent')
+            ) {
+                return href.split('#')[0];
+            }
+            return 'https://saborvitalept.tiiny.site';
+        }
+
+        function updateQRImage(customUrl) {
+            const input = document.getElementById('qr-url-input');
+            const img = document.getElementById('qr-code-img');
+            const displayUrl = document.getElementById('qr-display-url');
+
+            const urlToEncode = (customUrl || input.value).trim() || 'https://saborvitalept.tiiny.site';
+            input.value = urlToEncode;
+            displayUrl.textContent = urlToEncode;
+
+            const encoded = encodeURIComponent(urlToEncode);
+            img.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encoded}`;
+        }
+
+        function copyCurrentQRUrl() {
+            const input = document.getElementById('qr-url-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('URL copiada', 'Enlace listo para pegar o compartir.');
+            } catch (e) {
+                showToast('Enlace activo', input.value);
+            }
+        }
+
+        // Descargar tarjeta QR en PNG lista para imprimir en papelógrafo
+        function downloadQRPng() {
+            const qrImg = document.getElementById('qr-code-img');
+            const urlText = document.getElementById('qr-url-input').value.trim();
+
+            const canvas = document.createElement('canvas');
+            const width = 420;
+            const height = 510;
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext('2d');
+
+            // Fondo blanco limpio
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+
+            // Borde elegante verde/azul marino
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(12, 12, width - 24, height - 24);
+
+            // Encabezado
+            ctx.fillStyle = '#059669';
+            ctx.font = 'bold 14px Inter, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('PROYECTO EPT • LONCHERAS NUTRITIVAS', width / 2, 48);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 22px Inter, Arial, sans-serif';
+            ctx.fillText('SABOR VITAL - ESCANEA EL MENÚ', width / 2, 78);
+
+            const drawAndSave = (imageElement) => {
+                ctx.drawImage(imageElement, 60, 100, 300, 300);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 14px Inter, Arial, sans-serif';
+                ctx.fillText('Pide tu lonchera completa desde tu celular:', width / 2, 432);
+
+                ctx.fillStyle = '#047857';
+                ctx.font = '13px Inter, Arial, sans-serif';
+                ctx.fillText(urlText, width / 2, 458);
+
+                const link = document.createElement('a');
+                link.download = 'QR-SaborVital.png';
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast('QR Descargado', 'Se guardó como QR-SaborVital.png');
+            };
+
+            const tempImg = new Image();
+            tempImg.crossOrigin = 'anonymous';
+            tempImg.onload = () => drawAndSave(tempImg);
+            tempImg.onerror = () => {
+                try {
+                    drawAndSave(qrImg);
+                } catch (err) {
+                    showToast('Aviso', 'Haz clic derecho sobre el código QR y elige "Guardar imagen como".', true);
+                }
+            };
+            tempImg.src = qrImg.src;
+        }
+
+        // Menú móvil
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        });
+
+        // Inicialización al cargar
+        window.onload = function() {
+            renderMenuCards();
+            updateCartDisplays();
+            const initialUrl = detectDefaultQRUrl();
+            updateQRImage(initialUrl);
+        };
+    </script>
+</body>
+</html>
